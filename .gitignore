@@ -1,0 +1,119 @@
+# =========================
+# Terraform
+# =========================
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+terraform.tfvars
+*.auto.tfvars
+*.auto.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Optional: ignore Terraform plan output files
+*.tfplan
+*.plan
+
+# Keep example variable files
+!terraform.tfvars.example
+!*.tfvars.example
+
+# =========================
+# Secrets / credentials
+# =========================
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.secret
+*.secrets
+.env
+.env.*
+!.env.example
+
+.aws/
+aws_credentials*
+aws_config*
+
+splunk/*.token
+splunk/*.secret
+splunk/local/
+splunk/passwords.conf
+splunk/authentication.conf
+
+# =========================
+# Logs and generated output
+# =========================
+*.log
+logs/generated/
+outputs/generated/
+tmp/
+temp/
+
+logs/*.bak
+logs/*.tmp
+logs/*.raw
+logs/*.out
+
+# =========================
+# Shell / editor temp files
+# =========================
+*.swp
+*.swo
+*~
+*.tmp
+*.bak
+
+# =========================
+# OS files
+# =========================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# =========================
+# IDE files
+# =========================
+.vscode/
+.idea/
+*.iml
+
+# =========================
+# Python helpers
+# =========================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# =========================
+# Coverage / cache
+# =========================
+.coverage
+coverage/
+pytest_cache/
+.cache/
+
+# =========================
+# Archives
+# =========================
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+# =========================
+# Project-specific local-only content
+# =========================
+screenshots/private/
+documentation/private/
+notes/
+*.pdf
