@@ -176,3 +176,118 @@ resource "aws_cloudtrail" "security_lab_trail" {
     aws_s3_bucket_policy.cloudtrail_bucket_policy
   ]
 }
+# ==============================================================
+# 🚨 SECURITY ALERTING LAYER (SNS TOPIC & SUBSCRIPTION)
+# ==============================================================
+
+resource "aws_sns_topic" "security_alerts" {
+  name = "${var.project_name}-alerts"
+}
+
+resource "aws_sns_topic_subscription" "email_subscription" {
+  topic_arn = aws_sns_topic.security_alerts.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
+
+# ==============================================================
+# 🚨 CUSTOM DETECTION LAYER (METRIC FILTERS & ALARMS)
+# ==============================================================
+
+# 1️⃣ Console Login Failures
+resource "aws_cloudwatch_log_metric_filter" "console_login_failure" {
+  name             = "ConsoleLoginFailures"
+  pattern          = "{ ($.eventName = \"ConsoleLogin\") && ($.errorMessage = \"Failed authentication\") }"
+  log_group_name   = aws_cloudwatch_log_group.cloudtrail_log_group.name
+  
+  metric_transformation {
+    name      = "ConsoleLoginFailures"
+	namespace = "securityLabMetrics"
+	value     = "1"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "console_login_failure_alarm" {
+  alarm_name          = "Console-Login-Failure-Alert"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "ConsoleLoginFailures"
+  namespace           = "SecurityLabMetrics"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 1
+  alarm_description   = "Alert on failed AWS console login attempts"
+  alarm_actions       = [aws_sns_topic.security_alerts.arn]
+}
+
+# 2️⃣ Root Account Usage
+resource "aws_cloudwatch_log_metric_filter" "root_account_usage" {
+  name           = "RootAccountUsage"
+  pattern        = "{ $.userIdentity.type = \"Root\" && $.userIdentity.invokedBy NOT EXISTS && $.eventType != \"AwsServiceEvent\" }"
+  log_group_name = aws_cloudwatch_log_group.cloudtrail_log_group.name
+  metric_transformation {
+    name      = "RootAccountUsage"
+    namespace = "SecurityLabMetrics"
+    value     = "1"
+  }
+}
+resource "aws_cloudwatch_metric_alarm" "root_account_usage_alarm" {
+  alarm_name          = "Root-Account-Usage-Alert"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "RootAccountUsage"
+  namespace           = "SecurityLabMetrics"
+  period              = 60
+  statistic           = "Sum"
+  threshold           = 1
+  alarm_description   = "CRITICAL: Root account activity detected in management logs"
+  alarm_actions       = [aws_sns_topic.security_alerts.arn]
+}
+
+# 3️⃣ IAM Policy Changes
+resource "aws_cloudwatch_log_metric_filter" "iam_policy_changes" {
+  name           = "IAMPolicyChanges"
+  pattern        = "{ ($.eventName = PutGroupPolicy) || ($.eventName = PutRolePolicy) || ($.eventName = PutUserPolicy) || ($.eventName = AttachGroupPolicy) || ($.eventName = AttachRolePolicy) || ($.eventName = AttachUserPolicy) || ($.eventName = CreateAccessKey) }"
+  log_group_name = aws_cloudwatch_log_group.cloudtrail_log_group.name
+  metric_transformation {
+    name      = "IAMPolicyChanges"
+    namespace = "SecurityLabMetrics"
+    value     = "1"
+  }
+}
+resource "aws_cloudwatch_metric_alarm" "iam_policy_change_alarm" {
+  alarm_name          = "IAM-Policy-Change-Alert"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "IAMPolicyChanges"
+  namespace           = "SecurityLabMetrics"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 1
+  alarm_description   = "Alert on critical IAM policy or credential modifications"
+  alarm_actions       = [aws_sns_topic.security_alerts.arn]
+}
+
+# 4️⃣ S3 Policy Changes
+resource "aws_cloudwatch_log_metric_filter" "s3_policy_changes" {
+  name           = "S3PolicyChanges"
+  pattern        = "{ ($.eventSource = s3.amazonaws.com) && (($.eventName = PutBucketAcl) || ($.eventName = PutBucketPolicy) || ($.eventName = PutBucketCors) || ($.eventName = PutBucketLifecycle) || ($.eventName = PutBucketReplication) || ($.eventName = DeleteBucketPolicy)) }"
+  log_group_name = aws_cloudwatch_log_group.cloudtrail_log_group.name
+  metric_transformation {
+    name      = "S3PolicyChanges"
+    namespace = "SecurityLabMetrics"
+    value     = "1"
+  }
+}
+resource "aws_cloudwatch_metric_alarm" "s3_policy_change_alarm" {
+  alarm_name          = "S3-Policy-Change-Alert"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "S3PolicyChanges"
+  namespace           = "SecurityLabMetrics"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 1
+  alarm_description   = "Alert on modifications to S3 security policies or ACLs"
+  alarm_actions       = [aws_sns_topic.security_alerts.arn]
+}
